@@ -35,7 +35,7 @@ main{padding:4px 16px 16px;max-width:640px;margin:0 auto}
 .row .t{font-weight:600}.row .d{color:var(--mut);font-size:13px;margin-left:auto}
 .row .n{white-space:pre-wrap;margin-top:4px}.row .q{color:var(--mut);font-size:14px}
 .tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--bar);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));z-index:6}
-.tabs button{flex:1;background:none;border:0;color:var(--mut);font:600 13px/1.3 var(--f);padding:8px 0;border-radius:8px}
+.tabs button{flex:1;background:none;border:0;color:var(--mut);font:600 12px/1.3 var(--f);padding:8px 0;border-radius:8px}
 .tabs button.on{color:var(--ink);background:var(--bg)}
 .tabs i{display:block;font-style:normal;font-size:20px}
 .fab{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:6;background:var(--acc);color:var(--on);border:0;border-radius:28px;padding:14px 20px;font:700 16px/1.3 var(--f);box-shadow:0 2px 10px rgba(0,0,0,.25)}
@@ -70,6 +70,7 @@ p.h{color:var(--mut);font-size:14px;margin:4px 0}
 <button data-act="tab" data-arg="hives"><i>🐝</i>Ульи</button>
 <button data-act="tab" data-arg="log"><i>📒</i>Журнал</button>
 <button data-act="tab" data-arg="stats"><i>📊</i>Итоги</button>
+<button data-act="tab" data-arg="harv"><i>🧺</i>Сбор</button>
 <button data-act="tab" data-arg="more"><i>⚙️</i>Ещё</button>
 </nav>
 <div id="layer"></div>
@@ -77,8 +78,10 @@ p.h{color:var(--mut);font-size:14px;margin:4px 0}
 const KEY='paseka_v1';
 const TYPES=['Осмотр','Подкормка','Обработка от клеща','Откачка мёда','Рамки','Матка','Другое'];
 const ST={strong:['Сильная','#2e9b4f'],mid:['Средняя','#c78a00'],weak:['Слабая','#d64545'],noq:['Без матки','#8a5cd6'],none:['Не указан','#8e8e93']};
+const DEF_PROD=[{name:'Пыльца',unit:'g'},{name:'Прополис',unit:'g'},{name:'Перга',unit:'g'},{name:'Маточное молочко',unit:'g'},{name:'Положки',unit:'pc'}];
 let S=load(),view='hives',sheet=null,draft={},filt={q:'',t:''};
-function load(){try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.hives&&Array.isArray(r.log))return r}catch(e){}return{hives:{},log:[]}}
+function load(){try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.hives&&Array.isArray(r.log))return fix(r)}catch(e){}return fix({hives:{},log:[]})}
+function fix(r){if(!Array.isArray(r.prod))r.prod=DEF_PROD.map(p=>({name:p.name,unit:p.unit}));if(!Array.isArray(r.harv))r.harv=[];return r}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Не удалось сохранить данные')}}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -102,6 +105,7 @@ function render(){
     const q=filt.q.toLowerCase(),list=sorted().filter(e=>(!filt.t||e.type===filt.t)&&(!q||(e.note+' '+e.qty+' '+e.type+' №'+e.hive).toLowerCase().includes(q)));
     m.innerHTML=`<input id="q" placeholder="Поиск: слово или номер улья" value="${esc(filt.q)}"><select id="tf"><option value="">Все виды работ</option>${TYPES.map(t=>`<option${filt.t===t?' selected':''}>${t}</option>`).join('')}</select><div style="margin-top:10px">${list.length?list.map(e=>entryHtml(e,true)).join(''):'<div class="empty">Записей нет.</div>'}</div>`;
   }else if(view==='stats'){m.innerHTML=statsHtml()
+  }else if(view==='harv'){m.innerHTML=harvHtml()
   }else{
     m.innerHTML=`<h3>Копия данных</h3><p class="h">Данные хранятся только в этом телефоне. Делайте копию раз в неделю и отправляйте её себе в заметки или мессенджер.</p>
     <button class="btn" data-act="backup">Скопировать копию</button><textarea id="bk" readonly placeholder="Здесь появится текст копии" style="display:none"></textarea>
@@ -150,6 +154,31 @@ function statsHtml(){
   ${top.length?`<h3>Мёд по ульям</h3>${top.map(k=>`<div class="row"><div class="top"><span class="badge">№${k}</span><span class="t">${num(per[k])} кг</span></div><div class="bar" style="width:${Math.max(4,Math.round(per[k]/mx*100))}%"></div></div>`).join('')}`:''}
   <h3>Работы за сезон</h3><div class="row">${TYPES.map(t=>`<div class="cnt"><span>${t}</span><b>${L.filter(e=>e.type===t).length}</b></div>`).join('')}<div class="cnt"><span>Всего записей</span><b>${L.length}</b></div></div>
   <h3>Ульи без записей в этом сезоне</h3><div class="row">${idle.length?idle.map(k=>'№'+k).join(', '):'Нет, записи есть у всех ульев.'}</div>`}
+let hd={},pd={name:'',unit:'g'};
+const years=()=>[...new Set(S.log.map(e=>e.date.slice(0,4)).concat(S.harv.map(h=>h.date.slice(0,4)),String(new Date().getFullYear())))].sort().reverse();
+const amtTxt=h=>num(h.amt)+(h.unit==='pc'?' шт':' г');
+function fmtAmt(g,pc){const o=[];if(g)o.push(g>=1000?String(Math.round(g/10)/100).replace('.',',')+' кг ('+num(g)+' г)':num(g)+' г');if(pc)o.push(num(pc)+' шт');return o.join(' + ')||'0'}
+function harvHtml(){
+  const ys=years();if(!ys.includes(yr))yr=ys[0];
+  const H=S.harv.filter(h=>h.date.startsWith(yr)).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+  const names=[...new Set(S.prod.map(p=>p.name).concat(H.map(h=>h.prod)))];
+  return`<label style="margin-top:0">Сезон<select id="yr">${ys.map(y=>`<option${y===yr?' selected':''}>${y}</option>`).join('')}</select></label>
+  <h3>Итого за сезон</h3>${names.map(n=>{const hs=H.filter(h=>h.prod===n),g=hs.filter(h=>h.unit!=='pc').reduce((a,h)=>a+h.amt,0),pc=hs.filter(h=>h.unit==='pc').reduce((a,h)=>a+h.amt,0);
+    return`<div class="row"><div class="top"><span class="t">${esc(n)}</span><span class="d">записей: ${hs.length}</span></div><div class="big" style="font-size:28px">${fmtAmt(g,pc)}</div><button class="btn small" data-act="newHarv" data-arg="${esc(n)}">＋ Добавить</button></div>`}).join('')||'<div class="empty">Продуктов нет. Добавьте первый ниже.</div>'}
+  <h3>Записи сбора</h3>${H.length?H.map(h=>`<div class="row"><div class="top">${h.hive?`<span class="badge">№${h.hive}</span>`:''}<span class="t">${esc(h.prod)}: ${amtTxt(h)}</span><span class="d">${fmt(h.date)}</span></div>${h.note?`<div class="n">${esc(h.note)}</div>`:''}<button class="btn bad small" data-act="delHarv" data-arg="${h.id}" data-confirm="1">Удалить запись</button></div>`).join(''):'<p class="h">В этом сезоне записей сбора нет.</p>'}
+  <h3>Список продуктов</h3>${S.prod.map(p=>`<div class="cnt"><span>${esc(p.name)} · ${p.unit==='pc'?'штуки':'граммы'}</span><button class="btn bad small" style="margin:0" data-act="delProd" data-arg="${esc(p.name)}" data-confirm="1">Убрать</button></div>`).join('')}
+  <button class="btn alt" data-act="newProd">Добавить свой продукт</button>`}
+function unitChips(act,cur){return`<div class="chips">${[['g','граммы'],['pc','штуки']].map(u=>`<button class="chip${cur===u[0]?' on':''}" data-act="${act}" data-arg="${u[0]}">${u[1]}</button>`).join('')}</div>`}
+function harvSheet(){
+  showSheet(`<h2>Новый сбор<button class="x" data-act="close">×</button></h2>
+  <label>Продукт</label><div class="chips">${S.prod.map(p=>`<button class="chip${hd.prod===p.name?' on':''}" data-act="pickProd" data-arg="${esc(p.name)}">${esc(p.name)}</button>`).join('')||'<span class="h">Сначала добавьте продукт.</span>'}</div>
+  <label>Сколько<input id="h_amt" type="number" inputmode="decimal" step="any" min="0" value="${esc(hd.amt)}"></label>${unitChips('pickUnit',hd.unit)}
+  <label>Дата<input id="h_date" type="date" value="${esc(hd.date)}"></label>
+  <label>Номер улья (необязательно)<input id="h_hive" type="number" inputmode="numeric" min="1" max="50" value="${esc(hd.hive)}"></label>
+  <label>Заметка<textarea id="h_note">${esc(hd.note)}</textarea></label>
+  <button class="btn" data-act="saveHarv">Сохранить</button>`)}
+function syncH(){['amt','date','hive','note'].forEach(k=>{const el=$('#h_'+k);if(el)hd[k]=el.value})}
+function prodSheet(){showSheet(`<h2>Новый продукт<button class="x" data-act="close">×</button></h2><label>Название<input id="p_name" value="${esc(pd.name)}" placeholder="например, воск"></label><label>Как считать</label>${unitChips('pickPUnit',pd.unit)}<button class="btn" data-act="addProd">Добавить продукт</button>`)}
 function validHive(v){const n=parseInt(v,10);return n>=1&&n<=50?n:null}
 
 const A={
@@ -162,7 +191,7 @@ const A={
   openHive(k){sheet={hive:+k};hiveSheet(+k)},
   setStatus(s){S.hives[sheet.hive].status=s;save();hiveSheet(sheet.hive)},
   delHive(k){S.log=S.log.filter(e=>e.hive!==+k);delete S.hives[k];save();closeSheet()},
-  newEntry(k){draft={hive:k||'',type:'Осмотр',date:today(),qty:'',note:''};entrySheet()},
+  newEntry(k){if(view==='harv'&&!k)return A.newHarv();draft={hive:k||'',type:'Осмотр',date:today(),qty:'',note:''};entrySheet()},
   pickType(t){syncDraft();draft.type=t;entrySheet()},
   saveEntry(){syncDraft();const n=validHive(draft.hive);if(!n)return toast('Укажите номер улья от 1 до 50');
     if(!draft.date)return toast('Укажите дату');
@@ -172,8 +201,23 @@ const A={
   delEntry(id){S.log=S.log.filter(e=>e.id!==+id);save();sheet&&sheet.hive?hiveSheet(sheet.hive):render()},
   backup(){const t=JSON.stringify(S),b=$('#bk');b.style.display='block';b.value=t;
     (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Копия скопирована')).catch(()=>{b.select();toast('Выделите текст и скопируйте вручную')})},
-  restore(){try{const r=JSON.parse($('#rs').value);if(!r||typeof r.hives!=='object'||!Array.isArray(r.log))throw 0;S=r;save();render();toast('Данные восстановлены')}catch(e){toast('Текст копии не распознан')}},
-  wipe(){S={hives:{},log:[]};save();render();toast('Все данные удалены')}
+  restore(){try{const r=JSON.parse($('#rs').value);if(!r||typeof r.hives!=='object'||!Array.isArray(r.log))throw 0;S=fix(r);save();render();toast('Данные восстановлены')}catch(e){toast('Текст копии не распознан')}},
+  newHarv(n){const p=S.prod.find(x=>x.name===n)||S.prod[0];hd={prod:p?p.name:'',unit:p?p.unit:'g',amt:'',date:today(),hive:'',note:''};harvSheet()},
+  pickProd(n){syncH();hd.prod=n;const p=S.prod.find(x=>x.name===n);if(p)hd.unit=p.unit;harvSheet()},
+  pickUnit(u){syncH();hd.unit=u;harvSheet()},
+  saveHarv(){syncH();const a=parseFloat(String(hd.amt).replace(',','.'));
+    if(!hd.prod)return toast('Выберите продукт');if(!(a>0))return toast('Укажите количество больше нуля');if(!hd.date)return toast('Укажите дату');
+    let hv=null;if(String(hd.hive).trim()){hv=validHive(hd.hive);if(!hv)return toast('Номер улья — от 1 до 50')}
+    S.harv.push({id:Date.now()+Math.floor(Math.random()*1000),prod:hd.prod,date:hd.date,amt:a,unit:hd.unit,hive:hv,note:(hd.note||'').trim()});
+    save();closeSheet();toast('Сбор записан')},
+  delHarv(id){S.harv=S.harv.filter(h=>h.id!==+id);save();render()},
+  newProd(){pd={name:'',unit:'g'};prodSheet()},
+  pickPUnit(u){const el=$('#p_name');if(el)pd.name=el.value;pd.unit=u;prodSheet()},
+  addProd(){const n=$('#p_name').value.trim();if(!n)return toast('Введите название');
+    if(S.prod.some(p=>p.name.toLowerCase()===n.toLowerCase()))return toast('Такой продукт уже есть');
+    S.prod.push({name:n,unit:pd.unit});save();closeSheet();toast('Продукт добавлен')},
+  delProd(n){S.prod=S.prod.filter(p=>p.name!==n);save();render()},
+  wipe(){S=fix({hives:{},log:[]});save();render();toast('Все данные удалены')}
 };
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
