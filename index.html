@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Пасека Екатериновка</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#e0a100">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Пасека">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+:root{--f:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--bg:#eef1ea;--card:#fbfcf8;--ink:#1d2a1f;--mut:#5f6f62;--line:#d5dccf;--acc:#e0a100;--on:#1d2a1f;--bar:#fbfcf8;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a14;--card:#1c271f;--ink:#e9efe5;--mut:#93a496;--line:#2d3b30;--acc:#f0b81a;--on:#121a14;--bar:#1c271f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121a14;--card:#1c271f;--ink:#e9efe5;--mut:#93a496;--line:#2d3b30;--acc:#f0b81a;--on:#121a14;--bar:#1c271f;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding-bottom:84px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+header{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:14px 16px 8px;z-index:5}
+h1{font:700 24px/1.1 Georgia,"Times New Roman",serif;margin:0}
+.sub{color:var(--mut);font-size:14px;margin-top:4px}
+main{padding:4px 16px 16px;max-width:640px;margin:0 auto}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.hive{background:var(--card);border:1px solid var(--line);border-left:8px solid var(--c,#8e8e93);border-radius:10px;padding:10px 12px;text-align:left;color:var(--ink);font:inherit;cursor:pointer}
+.hive b{display:block;font:700 30px/1 Georgia,serif}
+.hive span{display:block;font-size:13px;color:var(--mut);margin-top:4px}
+.hive .st{color:var(--c);font-weight:600}
+.row{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px}
+.row .top{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.badge{font:700 13px Georgia,serif;background:var(--ink);color:var(--bg);border-radius:5px;padding:1px 7px}
+.row .t{font-weight:600}.row .d{color:var(--mut);font-size:13px;margin-left:auto}
+.row .n{white-space:pre-wrap;margin-top:4px}.row .q{color:var(--mut);font-size:14px}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--bar);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));z-index:6}
+.tabs button{flex:1;background:none;border:0;color:var(--mut);font:600 13px/1.3 var(--f);padding:8px 0;border-radius:8px}
+.tabs button.on{color:var(--ink);background:var(--bg)}
+.tabs i{display:block;font-style:normal;font-size:20px}
+.fab{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:6;background:var(--acc);color:var(--on);border:0;border-radius:28px;padding:14px 20px;font:700 16px/1.3 var(--f);box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.btn{display:block;width:100%;border:0;border-radius:10px;padding:13px;font:700 16px/1.3 var(--f);background:var(--acc);color:var(--on);margin-top:12px}
+.btn.alt{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.bad{background:none;color:#d64545;border:1px solid #d64545}.btn.bad.armed{background:#d64545;color:#fff}
+.btn.small{display:inline-block;width:auto;padding:6px 12px;font-size:13px;margin:6px 0 0}
+input,select,textarea{width:100%;font:16px/1.3 var(--f);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:11px;margin-top:6px}
+textarea{min-height:90px;resize:vertical}
+label{display:block;margin-top:12px;font-weight:600;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:18px;padding:8px 13px;font:15px/1.3 var(--f)}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.back{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end}
+.sheet{background:var(--bg);width:100%;max-width:640px;margin:0 auto;max-height:90%;overflow:auto;border-radius:16px 16px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom,0px))}
+.sheet h2{font:700 22px Georgia,serif;margin:0;display:flex;justify-content:space-between;align-items:center}
+.x{background:none;border:0;font-size:26px;color:var(--mut);padding:0 6px}
+.empty{color:var(--mut);text-align:center;padding:36px 12px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:20px;z-index:30;font-size:14px}
+h3{font:700 17px Georgia,serif;margin:18px 0 6px}
+p.h{color:var(--mut);font-size:14px;margin:4px 0}
+</style>
+</head>
+<body>
+<header><h1>Пасека Екатериновка</h1><div class="sub" id="sub"></div></header>
+<main id="main"></main>
+<button class="fab" data-act="newEntry">＋ Запись</button>
+<nav class="tabs">
+<button data-act="tab" data-arg="hives"><i>🐝</i>Ульи</button>
+<button data-act="tab" data-arg="log"><i>📒</i>Журнал</button>
+<button data-act="tab" data-arg="more"><i>⚙️</i>Ещё</button>
+</nav>
+<div id="layer"></div>
+<script>
+const KEY='paseka_v1';
+const TYPES=['Осмотр','Подкормка','Обработка от клеща','Откачка мёда','Рамки','Матка','Другое'];
+const ST={strong:['Сильная','#2e9b4f'],mid:['Средняя','#c78a00'],weak:['Слабая','#d64545'],noq:['Без матки','#8a5cd6'],none:['Не указан','#8e8e93']};
+let S=load(),view='hives',sheet=null,draft={},filt={q:'',t:''};
+function load(){try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.hives&&Array.isArray(r.log))return r}catch(e){}return{hives:{},log:[]}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Не удалось сохранить данные')}}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function fmt(d){const p=(d||'').split('-');return p.length==3?p[2]+'.'+p[1]+'.'+p[0]:d}
+function sorted(){return S.log.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id)}
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2400)}
+function entryHtml(e,showHive){return`<div class="row"><div class="top">${showHive?`<span class="badge">№${e.hive}</span>`:''}<span class="t">${esc(e.type)}</span><span class="d">${fmt(e.date)}</span></div>${e.qty?`<div class="q">${esc(e.qty)}</div>`:''}${e.note?`<div class="n">${esc(e.note)}</div>`:''}<button class="btn bad small" data-act="delEntry" data-arg="${e.id}" data-confirm="1">Удалить запись</button></div>`}
+
+function render(){
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.arg===view));
+  const n=Object.keys(S.hives).length;
+  $('#sub').textContent='Ульев: '+n+' · записей: '+S.log.length;
+  const m=$('#main');
+  if(view==='hives'){
+    const nums=Object.keys(S.hives).map(Number).sort((a,b)=>a-b),all=sorted();
+    m.innerHTML=(nums.length?`<div class="grid">${nums.map(k=>{const h=S.hives[k],s=ST[h.status]||ST.none,l=all.find(e=>e.hive===k);
+      return`<button class="hive" style="--c:${s[1]}" data-act="openHive" data-arg="${k}"><b>${k}</b><span class="st">${s[0]}</span><span>${l?esc(l.type)+', '+fmt(l.date):'записей нет'}</span></button>`}).join('')}</div>`
+      :`<div class="empty">Ульев пока нет.<br>Добавьте первый — кнопка ниже.</div>`)+`<button class="btn alt" data-act="newHive">Добавить улей</button>`;
+  }else if(view==='log'){
+    const q=filt.q.toLowerCase(),list=sorted().filter(e=>(!filt.t||e.type===filt.t)&&(!q||(e.note+' '+e.qty+' '+e.type+' №'+e.hive).toLowerCase().includes(q)));
+    m.innerHTML=`<input id="q" placeholder="Поиск: слово или номер улья" value="${esc(filt.q)}"><select id="tf"><option value="">Все виды работ</option>${TYPES.map(t=>`<option${filt.t===t?' selected':''}>${t}</option>`).join('')}</select><div style="margin-top:10px">${list.length?list.map(e=>entryHtml(e,true)).join(''):'<div class="empty">Записей нет.</div>'}</div>`;
+  }else{
+    m.innerHTML=`<h3>Копия данных</h3><p class="h">Данные хранятся только в этом телефоне. Делайте копию раз в неделю и отправляйте её себе в заметки или мессенджер.</p>
+    <button class="btn" data-act="backup">Скопировать копию</button><textarea id="bk" readonly placeholder="Здесь появится текст копии" style="display:none"></textarea>
+    <h3>Восстановить из копии</h3><p class="h">Вставьте текст копии. Текущие данные будут заменены.</p><textarea id="rs" placeholder="Вставьте сюда текст копии"></textarea>
+    <button class="btn bad" data-act="restore" data-confirm="1">Восстановить</button>
+    <h3>Очистить всё</h3><button class="btn bad" data-act="wipe" data-confirm="1">Удалить все данные</button>`;
+  }
+}
+
+function showSheet(html){$('#layer').innerHTML=`<div class="back" data-act="closeBack"><div class="sheet">${html}</div></div>`}
+function closeSheet(){sheet=null;$('#layer').innerHTML='';render()}
+function syncDraft(){['hive','date','qty','note'].forEach(k=>{const el=$('#f_'+k);if(el)draft[k]=el.value})}
+function entrySheet(){
+  showSheet(`<h2>Новая запись<button class="x" data-act="close">×</button></h2>
+  <label>Номер улья<input id="f_hive" type="number" inputmode="numeric" min="1" max="50" value="${esc(draft.hive)}"></label>
+  <label>Вид работы</label><div class="chips">${TYPES.map(t=>`<button class="chip${draft.type===t?' on':''}" data-act="pickType" data-arg="${t}">${t}</button>`).join('')}</div>
+  <label>Дата<input id="f_date" type="date" value="${esc(draft.date)}"></label>
+  <label>Количество или препарат (необязательно)<input id="f_qty" placeholder="например, 12 кг или щавелевая кислота" value="${esc(draft.qty)}"></label>
+  <label>Что сделали<textarea id="f_note" placeholder="Можно надиктовать: значок микрофона на клавиатуре">${esc(draft.note)}</textarea></label>
+  <button class="btn" data-act="saveEntry">Сохранить запись</button>`);
+}
+function hiveSheet(k){
+  const h=S.hives[k],list=sorted().filter(e=>e.hive===k);
+  showSheet(`<h2>Улей №${k}<button class="x" data-act="close">×</button></h2>
+  <label>Состояние семьи</label><div class="chips">${Object.keys(ST).map(s=>`<button class="chip${(h.status||'none')===s?' on':''}" data-act="setStatus" data-arg="${s}">${ST[s][0]}</button>`).join('')}</div>
+  <button class="btn" data-act="newEntry" data-arg="${k}">Записать работу</button>
+  <h3>Журнал улья</h3>${list.length?list.map(e=>entryHtml(e,false)).join(''):'<p class="h">Записей пока нет.</p>'}
+  <button class="btn bad" data-act="delHive" data-arg="${k}" data-confirm="1">Удалить улей и его записи</button>`);
+}
+function hiveAddSheet(){
+  showSheet(`<h2>Новый улей<button class="x" data-act="close">×</button></h2><label>Номер улья от 1 до 50<input id="f_n" type="number" inputmode="numeric" min="1" max="50"></label><button class="btn" data-act="addHive">Добавить улей</button>`);
+}
+function validHive(v){const n=parseInt(v,10);return n>=1&&n<=50?n:null}
+
+const A={
+  tab(v){view=v;render();window.scrollTo(0,0)},
+  close(){closeSheet()},
+  closeBack(_,e){if(e.target.classList.contains('back'))closeSheet()},
+  newHive(){hiveAddSheet()},
+  addHive(){const n=validHive($('#f_n').value);if(!n)return toast('Номер улья — число от 1 до 50');
+    if(!S.hives[n])S.hives[n]={status:'none',created:today()};save();closeSheet();toast('Улей №'+n+' добавлен')},
+  openHive(k){sheet={hive:+k};hiveSheet(+k)},
+  setStatus(s){S.hives[sheet.hive].status=s;save();hiveSheet(sheet.hive)},
+  delHive(k){S.log=S.log.filter(e=>e.hive!==+k);delete S.hives[k];save();closeSheet()},
+  newEntry(k){draft={hive:k||'',type:'Осмотр',date:today(),qty:'',note:''};entrySheet()},
+  pickType(t){syncDraft();draft.type=t;entrySheet()},
+  saveEntry(){syncDraft();const n=validHive(draft.hive);if(!n)return toast('Укажите номер улья от 1 до 50');
+    if(!draft.date)return toast('Укажите дату');
+    if(!S.hives[n])S.hives[n]={status:'none',created:today()};
+    S.log.push({id:Date.now()+Math.floor(Math.random()*1000),hive:n,type:draft.type,date:draft.date,qty:draft.qty.trim(),note:draft.note.trim()});
+    save();closeSheet();toast('Записано в журнал улья №'+n)},
+  delEntry(id){S.log=S.log.filter(e=>e.id!==+id);save();sheet&&sheet.hive?hiveSheet(sheet.hive):render()},
+  backup(){const t=JSON.stringify(S),b=$('#bk');b.style.display='block';b.value=t;
+    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Копия скопирована')).catch(()=>{b.select();toast('Выделите текст и скопируйте вручную')})},
+  restore(){try{const r=JSON.parse($('#rs').value);if(!r||typeof r.hives!=='object'||!Array.isArray(r.log))throw 0;S=r;save();render();toast('Данные восстановлены')}catch(e){toast('Текст копии не распознан')}},
+  wipe(){S={hives:{},log:[]};save();render();toast('Все данные удалены')}
+};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  if(b.dataset.confirm&&!b.dataset.armed){const o=b.textContent;b.dataset.armed='1';b.classList.add('armed');b.textContent='Нажмите ещё раз для подтверждения';
+    setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.classList.remove('armed');b.textContent=o}},3500);return}
+  if(b.classList.contains('back')&&e.target!==b)return;
+  A[b.dataset.act](b.dataset.arg,e);
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='q'){filt.q=e.target.value;const p=e.target.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(p,p)}
+});
+document.addEventListener('change',e=>{if(e.target.id==='tf'){filt.t=e.target.value;render()}});
+render();
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+</script>
+</body>
+</html>
