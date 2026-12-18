@@ -53,6 +53,9 @@ label{display:block;margin-top:12px;font-weight:600;font-size:14px}
 .sheet{background:var(--bg);width:100%;max-width:640px;margin:0 auto;max-height:90%;overflow:auto;border-radius:16px 16px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom,0px))}
 .sheet h2{font:700 22px Georgia,serif;margin:0;display:flex;justify-content:space-between;align-items:center}
 .x{background:none;border:0;font-size:26px;color:var(--mut);padding:0 6px}
+.bar{height:8px;border-radius:4px;background:var(--acc);margin-top:6px}
+.big{font:700 38px/1.1 Georgia,serif}
+.cnt{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}
 .empty{color:var(--mut);text-align:center;padding:36px 12px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:20px;z-index:30;font-size:14px}
 h3{font:700 17px Georgia,serif;margin:18px 0 6px}
@@ -66,6 +69,7 @@ p.h{color:var(--mut);font-size:14px;margin:4px 0}
 <nav class="tabs">
 <button data-act="tab" data-arg="hives"><i>🐝</i>Ульи</button>
 <button data-act="tab" data-arg="log"><i>📒</i>Журнал</button>
+<button data-act="tab" data-arg="stats"><i>📊</i>Итоги</button>
 <button data-act="tab" data-arg="more"><i>⚙️</i>Ещё</button>
 </nav>
 <div id="layer"></div>
@@ -97,6 +101,7 @@ function render(){
   }else if(view==='log'){
     const q=filt.q.toLowerCase(),list=sorted().filter(e=>(!filt.t||e.type===filt.t)&&(!q||(e.note+' '+e.qty+' '+e.type+' №'+e.hive).toLowerCase().includes(q)));
     m.innerHTML=`<input id="q" placeholder="Поиск: слово или номер улья" value="${esc(filt.q)}"><select id="tf"><option value="">Все виды работ</option>${TYPES.map(t=>`<option${filt.t===t?' selected':''}>${t}</option>`).join('')}</select><div style="margin-top:10px">${list.length?list.map(e=>entryHtml(e,true)).join(''):'<div class="empty">Записей нет.</div>'}</div>`;
+  }else if(view==='stats'){m.innerHTML=statsHtml()
   }else{
     m.innerHTML=`<h3>Копия данных</h3><p class="h">Данные хранятся только в этом телефоне. Делайте копию раз в неделю и отправляйте её себе в заметки или мессенджер.</p>
     <button class="btn" data-act="backup">Скопировать копию</button><textarea id="bk" readonly placeholder="Здесь появится текст копии" style="display:none"></textarea>
@@ -114,7 +119,7 @@ function entrySheet(){
   <label>Номер улья<input id="f_hive" type="number" inputmode="numeric" min="1" max="50" value="${esc(draft.hive)}"></label>
   <label>Вид работы</label><div class="chips">${TYPES.map(t=>`<button class="chip${draft.type===t?' on':''}" data-act="pickType" data-arg="${t}">${t}</button>`).join('')}</div>
   <label>Дата<input id="f_date" type="date" value="${esc(draft.date)}"></label>
-  <label>Количество или препарат (необязательно)<input id="f_qty" placeholder="например, 12 кг или щавелевая кислота" value="${esc(draft.qty)}"></label>
+  <label>Количество или препарат (необязательно)<input id="f_qty" placeholder="для мёда: 12 кг; для обработки: препарат" value="${esc(draft.qty)}"></label>
   <label>Что сделали<textarea id="f_note" placeholder="Можно надиктовать: значок микрофона на клавиатуре">${esc(draft.note)}</textarea></label>
   <button class="btn" data-act="saveEntry">Сохранить запись</button>`);
 }
@@ -129,6 +134,22 @@ function hiveSheet(k){
 function hiveAddSheet(){
   showSheet(`<h2>Новый улей<button class="x" data-act="close">×</button></h2><label>Номер улья от 1 до 50<input id="f_n" type="number" inputmode="numeric" min="1" max="50"></label><button class="btn" data-act="addHive">Добавить улей</button>`);
 }
+let yr=String(new Date().getFullYear());
+function parseQty(q){const m=String(q||'').replace(',','.').match(/(\d+(?:\.\d+)?)\s*(кг|kg|гр|г|л)?/i);if(!m)return null;const v=parseFloat(m[1]),u=(m[2]||'кг').toLowerCase();if(u==='г'||u==='гр')return{kg:v/1000};if(u==='л')return{l:v};return{kg:v}}
+const num=x=>String(Math.round(x*10)/10).replace('.',',');
+function statsHtml(){
+  const ys=[...new Set(S.log.map(e=>e.date.slice(0,4)).concat(String(new Date().getFullYear())))].sort().reverse();
+  if(!ys.includes(yr))yr=ys[0];
+  const L=S.log.filter(e=>e.date.startsWith(yr)),honey=L.filter(e=>e.type==='Откачка мёда');
+  let kg=0,lit=0,unk=0;const per={};
+  honey.forEach(e=>{const p=parseQty(e.qty);if(!p){unk++;return}if(p.l){lit+=p.l;return}kg+=p.kg;per[e.hive]=(per[e.hive]||0)+p.kg});
+  const top=Object.keys(per).map(Number).sort((a,b)=>per[b]-per[a]),mx=top.length?per[top[0]]:1;
+  const worked=new Set(L.map(e=>e.hive)),idle=Object.keys(S.hives).map(Number).sort((a,b)=>a-b).filter(k=>!worked.has(k));
+  return`<label style="margin-top:0">Сезон<select id="yr">${ys.map(y=>`<option${y===yr?' selected':''}>${y}</option>`).join('')}</select></label>
+  <h3>Мёд</h3><div class="row"><div class="big">${num(kg)} кг</div><div class="q">Откачек: ${honey.length}${lit?'. Отдельно в литрах: '+num(lit)+' л':''}</div>${unk?`<div class="q">Без количества: ${unk}. В записи укажите, например, «12 кг».</div>`:''}</div>
+  ${top.length?`<h3>Мёд по ульям</h3>${top.map(k=>`<div class="row"><div class="top"><span class="badge">№${k}</span><span class="t">${num(per[k])} кг</span></div><div class="bar" style="width:${Math.max(4,Math.round(per[k]/mx*100))}%"></div></div>`).join('')}`:''}
+  <h3>Работы за сезон</h3><div class="row">${TYPES.map(t=>`<div class="cnt"><span>${t}</span><b>${L.filter(e=>e.type===t).length}</b></div>`).join('')}<div class="cnt"><span>Всего записей</span><b>${L.length}</b></div></div>
+  <h3>Ульи без записей в этом сезоне</h3><div class="row">${idle.length?idle.map(k=>'№'+k).join(', '):'Нет, записи есть у всех ульев.'}</div>`}
 function validHive(v){const n=parseInt(v,10);return n>=1&&n<=50?n:null}
 
 const A={
@@ -164,7 +185,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{
   if(e.target.id==='q'){filt.q=e.target.value;const p=e.target.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(p,p)}
 });
-document.addEventListener('change',e=>{if(e.target.id==='tf'){filt.t=e.target.value;render()}});
+document.addEventListener('change',e=>{if(e.target.id==='tf'){filt.t=e.target.value;render()}if(e.target.id==='yr'){yr=e.target.value;render()}});
 render();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 </script>

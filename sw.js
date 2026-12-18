@@ -1,4 +1,4 @@
-const C = 'paseka-v1'; // при обновлении приложения поменяйте на paseka-v2 и т. д.
+const C = 'paseka-v2'; // при обновлении приложения поменяйте на paseka-v2 и т. д.
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
