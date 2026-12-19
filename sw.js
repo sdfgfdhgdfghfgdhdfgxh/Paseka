@@ -1,4 +1,4 @@
-const C = 'paseka-v5'; // при следующем обновлении увеличьте номер: paseka-v6 и т. д.
+const C = 'paseka-v6'; // при следующем обновлении увеличьте номер: paseka-v6 и т. д.
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
