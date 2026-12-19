@@ -56,6 +56,9 @@ label{display:block;margin-top:12px;font-weight:600;font-size:14px}
 .bar{height:8px;border-radius:4px;background:var(--acc);margin-top:6px}
 .big{font:700 38px/1.1 Georgia,serif}
 .cnt{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}
+.hive{position:relative}.ico{position:absolute;top:8px;right:10px;font-size:15px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.step{display:flex;gap:8px;align-items:center;margin-top:6px}.step input{margin:0;text-align:center;font-size:22px}.step .chip{font-size:24px;padding:6px 18px}
 .empty{color:var(--mut);text-align:center;padding:36px 12px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:20px;z-index:30;font-size:14px}
 h3{font:700 17px Georgia,serif;margin:18px 0 6px}
@@ -76,7 +79,7 @@ p.h{color:var(--mut);font-size:14px;margin:4px 0}
 <div id="layer"></div>
 <script>
 const KEY='paseka_v1';
-const TYPES=['Осмотр','Подкормка','Обработка от клеща','Откачка мёда','Рамки','Матка','Другое'];
+const BASE=['Осмотр','Подкормка','Обработка от клеща','Откачка мёда','Рамки','Матка','Другое'],SPECIAL=['Рамки с вощиной','Постановка магазина','Снятие магазина'],TYPES=BASE.concat(SPECIAL);
 const ST={strong:['Сильная','#2e9b4f'],mid:['Средняя','#c78a00'],weak:['Слабая','#d64545'],noq:['Без матки','#8a5cd6'],none:['Не указан','#8e8e93']};
 const DEF_PROD=[{name:'Пыльца',unit:'g'},{name:'Прополис',unit:'g'},{name:'Перга',unit:'g'},{name:'Маточное молочко',unit:'g'},{name:'Положки',unit:'pc'}];
 let S=load(),view='hives',sheet=null,draft={},filt={q:'',t:''};
@@ -99,7 +102,7 @@ function render(){
   if(view==='hives'){
     const nums=Object.keys(S.hives).map(Number).sort((a,b)=>a-b),all=sorted();
     m.innerHTML=(nums.length?`<div class="grid">${nums.map(k=>{const h=S.hives[k],s=ST[h.status]||ST.none,l=all.find(e=>e.hive===k);
-      return`<button class="hive" style="--c:${s[1]}" data-act="openHive" data-arg="${k}"><b>${k}</b><span class="st">${s[0]}</span><span>${l?esc(l.type)+', '+fmt(l.date):'записей нет'}</span></button>`}).join('')}</div>`
+      return`<button class="hive" style="--c:${s[1]}" data-act="openHive" data-arg="${k}">${h.super?`<i class="ico" title="Магазин">📦</i>`:''}<b>${k}</b><span class="st">${s[0]}</span><span>${l?esc(l.type)+', '+fmt(l.date):'записей нет'}</span>${fcnt(k,String(new Date().getFullYear()))?`<span>вощина: ${fcnt(k,String(new Date().getFullYear()))} рам.</span>`:''}${h.super?`<span>магазин: ${h.super.frames} рам.</span>`:''}</button>`}).join('')}</div>`
       :`<div class="empty">Ульев пока нет.<br>Добавьте первый — кнопка ниже.</div>`)+`<button class="btn alt" data-act="newHive">Добавить улей</button>`;
   }else if(view==='log'){
     const q=filt.q.toLowerCase(),list=sorted().filter(e=>(!filt.t||e.type===filt.t)&&(!q||(e.note+' '+e.qty+' '+e.type+' №'+e.hive).toLowerCase().includes(q)));
@@ -121,7 +124,7 @@ function syncDraft(){['hive','date','qty','note'].forEach(k=>{const el=$('#f_'+k
 function entrySheet(){
   showSheet(`<h2>Новая запись<button class="x" data-act="close">×</button></h2>
   <label>Номер улья<input id="f_hive" type="number" inputmode="numeric" min="1" max="50" value="${esc(draft.hive)}"></label>
-  <label>Вид работы</label><div class="chips">${TYPES.map(t=>`<button class="chip${draft.type===t?' on':''}" data-act="pickType" data-arg="${t}">${t}</button>`).join('')}</div>
+  <label>Вид работы</label><div class="chips">${BASE.map(t=>`<button class="chip${draft.type===t?' on':''}" data-act="pickType" data-arg="${t}">${t}</button>`).join('')}</div>
   <label>Дата<input id="f_date" type="date" value="${esc(draft.date)}"></label>
   <label>Количество или препарат (необязательно)<input id="f_qty" placeholder="для мёда: 12 кг; для обработки: препарат" value="${esc(draft.qty)}"></label>
   <label>Что сделали<textarea id="f_note" placeholder="Можно надиктовать: значок микрофона на клавиатуре">${esc(draft.note)}</textarea></label>
@@ -131,7 +134,9 @@ function hiveSheet(k){
   const h=S.hives[k],list=sorted().filter(e=>e.hive===k);
   showSheet(`<h2>Улей №${k}<button class="x" data-act="close">×</button></h2>
   <label>Состояние семьи</label><div class="chips">${Object.keys(ST).map(s=>`<button class="chip${(h.status||'none')===s?' on':''}" data-act="setStatus" data-arg="${s}">${ST[s][0]}</button>`).join('')}</div>
-  <button class="btn" data-act="newEntry" data-arg="${k}">Записать работу</button>
+  <div class="two"><button class="btn" data-act="newFrames" data-arg="${k}">＋ Рамки с вощиной</button><button class="btn alt" data-act="superSheet" data-arg="${k}">📦 Магазин</button></div>
+  <p class="h">Вощина в этом сезоне: ${fcnt(k,String(new Date().getFullYear()))} рам.${h.super?' · Магазин: '+h.super.frames+' рам., с '+fmt(h.super.date):' · Магазин не поставлен'}</p>
+  <button class="btn alt" data-act="newEntry" data-arg="${k}">Записать работу</button>
   <h3>Журнал улья</h3>${list.length?list.map(e=>entryHtml(e,false)).join(''):'<p class="h">Записей пока нет.</p>'}
   <button class="btn bad" data-act="delHive" data-arg="${k}" data-confirm="1">Удалить улей и его записи</button>`);
 }
@@ -152,7 +157,7 @@ function statsHtml(){
   return`<label style="margin-top:0">Сезон<select id="yr">${ys.map(y=>`<option${y===yr?' selected':''}>${y}</option>`).join('')}</select></label>
   <h3>Мёд</h3><div class="row"><div class="big">${num(kg)} кг</div><div class="q">Откачек: ${honey.length}${lit?'. Отдельно в литрах: '+num(lit)+' л':''}</div>${unk?`<div class="q">Без количества: ${unk}. В записи укажите, например, «12 кг».</div>`:''}</div>
   ${top.length?`<h3>Мёд по ульям</h3>${top.map(k=>`<div class="row"><div class="top"><span class="badge">№${k}</span><span class="t">${num(per[k])} кг</span></div><div class="bar" style="width:${Math.max(4,Math.round(per[k]/mx*100))}%"></div></div>`).join('')}`:''}
-  <h3>Работы за сезон</h3><div class="row">${TYPES.map(t=>`<div class="cnt"><span>${t}</span><b>${L.filter(e=>e.type===t).length}</b></div>`).join('')}<div class="cnt"><span>Всего записей</span><b>${L.length}</b></div></div>
+  ${fndHtml(L)}<h3>Работы за сезон</h3><div class="row">${TYPES.map(t=>`<div class="cnt"><span>${t}</span><b>${L.filter(e=>e.type===t).length}</b></div>`).join('')}<div class="cnt"><span>Всего записей</span><b>${L.length}</b></div></div>
   <h3>Ульи без записей в этом сезоне</h3><div class="row">${idle.length?idle.map(k=>'№'+k).join(', '):'Нет, записи есть у всех ульев.'}</div>`}
 let hd={},pd={name:'',unit:'g'};
 const years=()=>[...new Set(S.log.map(e=>e.date.slice(0,4)).concat(S.harv.map(h=>h.date.slice(0,4)),String(new Date().getFullYear())))].sort().reverse();
@@ -179,6 +184,30 @@ function harvSheet(){
   <button class="btn" data-act="saveHarv">Сохранить</button>`)}
 function syncH(){['amt','date','hive','note'].forEach(k=>{const el=$('#h_'+k);if(el)hd[k]=el.value})}
 function prodSheet(){showSheet(`<h2>Новый продукт<button class="x" data-act="close">×</button></h2><label>Название<input id="p_name" value="${esc(pd.name)}" placeholder="например, воск"></label><label>Как считать</label>${unitChips('pickPUnit',pd.unit)}<button class="btn" data-act="addProd">Добавить продукт</button>`)}
+let fd={};
+const fcnt=(k,y)=>S.log.filter(e=>e.type==='Рамки с вощиной'&&e.hive===k&&e.date.startsWith(y)).reduce((a,e)=>a+(e.cnt||0),0);
+function fndHtml(L){
+  const F=L.filter(e=>e.type==='Рамки с вощиной'),per={};F.forEach(e=>{per[e.hive]=(per[e.hive]||0)+(e.cnt||0)});
+  const ks=Object.keys(per).map(Number).sort((a,b)=>per[b]-per[a]),tot=ks.reduce((a,k)=>a+per[k],0),mx=ks.length?per[ks[0]]:1;
+  const sup=Object.keys(S.hives).map(Number).sort((a,b)=>a-b).filter(k=>S.hives[k].super);
+  return`<h3>Вощина</h3><div class="row"><div class="big">${tot} рам.</div><div class="q">Всего добавлено за сезон</div></div>`
+  +ks.map(k=>`<div class="row"><div class="top"><span class="badge">№${k}</span><span class="t">${per[k]} рам.</span></div><div class="bar" style="width:${Math.max(4,Math.round(per[k]/mx*100))}%"></div></div>`).join('')
+  +`<h3>Магазины сейчас</h3><div class="row">${sup.length?sup.map(k=>'№'+k+' — '+S.hives[k].super.frames+' рам. (с '+fmt(S.hives[k].super.date)+')').join('<br>'):'Магазины не поставлены.'}</div>`}
+function framesSheet(){
+  showSheet(`<h2>Рамки с вощиной · улей №${fd.hive}<button class="x" data-act="back">×</button></h2>
+  <label>Сколько рамок добавили</label><div class="step"><button class="chip" data-act="stepF" data-arg="-1">−</button><input id="fr_n" type="number" inputmode="numeric" min="1" max="100" value="${esc(fd.n)}"><button class="chip" data-act="stepF" data-arg="1">＋</button></div>
+  <label>Дата<input id="fr_date" type="date" value="${esc(fd.date)}"></label>
+  <label>Заметка (необязательно)<input id="fr_note" value="${esc(fd.note)}"></label>
+  <p class="h">В этом сезоне в улей уже добавлено: ${fcnt(fd.hive,String(new Date().getFullYear()))} рам.</p>
+  <button class="btn" data-act="saveFrames">Добавить рамки</button>`)}
+function superSheet(k){
+  const h=S.hives[k];fd={hive:k,n:h.super?h.super.frames:10,date:today()};
+  showSheet(`<h2>📦 Магазин · улей №${k}<button class="x" data-act="back">×</button></h2>
+  <p class="h">${h.super?'Сейчас стоит: '+h.super.frames+' рам., с '+fmt(h.super.date)+'.':'Магазин на улье не стоит.'}</p>
+  <label>Сколько магазинных рамок<input id="sp_n" type="number" inputmode="numeric" min="1" max="60" value="${fd.n}"></label>
+  <label>Дата<input id="sp_date" type="date" value="${fd.date}"></label>
+  <button class="btn" data-act="saveSuper">${h.super?'Сохранить изменения':'Поставить магазин'}</button>
+  ${h.super?`<button class="btn bad" data-act="removeSuper" data-confirm="1">Снять магазин</button>`:''}`)}
 function validHive(v){const n=parseInt(v,10);return n>=1&&n<=50?n:null}
 
 const A={
@@ -217,6 +246,22 @@ const A={
     if(S.prod.some(p=>p.name.toLowerCase()===n.toLowerCase()))return toast('Такой продукт уже есть');
     S.prod.push({name:n,unit:pd.unit});save();closeSheet();toast('Продукт добавлен')},
   delProd(n){S.prod=S.prod.filter(p=>p.name!==n);save();render()},
+  back(){sheet={hive:fd.hive};hiveSheet(fd.hive)},
+  newFrames(k){fd={hive:+k,n:1,date:today(),note:''};framesSheet()},
+  stepF(d){const el=$('#fr_n');el.value=Math.max(1,(parseInt(el.value,10)||0)+(+d))},
+  saveFrames(){const n=parseInt($('#fr_n').value,10),d=$('#fr_date').value,note=$('#fr_note').value.trim();
+    if(!(n>=1&&n<=100))return toast('Количество рамок — от 1 до 100');if(!d)return toast('Укажите дату');
+    S.log.push({id:Date.now()+Math.floor(Math.random()*1000),hive:fd.hive,type:'Рамки с вощиной',date:d,qty:n+' шт',cnt:n,note});
+    save();toast('Добавлено рамок: '+n);sheet={hive:fd.hive};hiveSheet(fd.hive)},
+  superSheet(k){sheet={hive:+k};superSheet(+k)},
+  saveSuper(){const n=parseInt($('#sp_n').value,10),d=$('#sp_date').value,k=fd.hive;
+    if(!(n>=1&&n<=60))return toast('Рамок в магазине — от 1 до 60');if(!d)return toast('Укажите дату');
+    S.hives[k].super={frames:n,date:d};
+    S.log.push({id:Date.now()+Math.floor(Math.random()*1000),hive:k,type:'Постановка магазина',date:d,qty:n+' рамок',cnt:n,note:''});
+    save();toast('Магазин поставлен');sheet={hive:k};hiveSheet(k)},
+  removeSuper(){const k=fd.hive;delete S.hives[k].super;
+    S.log.push({id:Date.now()+Math.floor(Math.random()*1000),hive:k,type:'Снятие магазина',date:today(),qty:'',note:''});
+    save();toast('Магазин снят');sheet={hive:k};hiveSheet(k)},
   wipe(){S=fix({hives:{},log:[]});save();render();toast('Все данные удалены')}
 };
 document.addEventListener('click',e=>{
